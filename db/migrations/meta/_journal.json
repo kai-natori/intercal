@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1798509885573,
+      "tag": "20261229020445_safe_moira_mactaggert",
+      "breakpoints": true
+    }
+  ]
+}
