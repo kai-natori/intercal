@@ -6,6 +6,11 @@ export type Env = {
   TOKEN_ENCRYPTION_KEY?: string;
   SESSION_SECRET?: string;
   APP_URL?: string;
+  DEPLOYMENT_MODE?: string;
+  CF_ACCESS_TEAM_DOMAIN?: string;
+  CF_ACCESS_AUD?: string;
+  BILLING_CHECKOUT_URL?: string;
+  PAID_PLAN_PRICE_LABEL?: string;
 };
 
 export type CalendarEvent = {
@@ -23,14 +28,10 @@ export type CalendarEvent = {
   googleEventId?: string;
 };
 
-export type PublicStatus = {
-  googleConfigured: boolean;
-  encryptionConfigured: boolean;
-  sessionConfigured: boolean;
-  appUrl: string;
-  google: { connected: boolean; email: string | null; calendarId: string | null };
-  apple: { connected: boolean; appleId: string | null; calendarUrl: string | null; calendarName: string | null };
-  lastSyncAt: string | null;
-  lastSyncStatus: string | null;
-  lastSyncMessage: string | null;
-};
+export type PlanId = "free" | "paid";
+
+export const PLAN_LIMITS = {
+  free: { accounts: 2, calendars: 4 },
+  paid: { accounts: 25, calendars: 50 },
+  selfhost: { accounts: 25, calendars: 50 },
+} as const;

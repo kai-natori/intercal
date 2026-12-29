@@ -12,3 +12,12 @@ SESSION_SECRET=replace-with-a-long-random-string
 
 # Must match the origin users open in the browser
 APP_URL=http://127.0.0.1:8787
+
+# selfhost or hosted
+DEPLOYMENT_MODE=selfhost
+# Fill these from the Access application you create. Do not invent them.
+CF_ACCESS_TEAM_DOMAIN=
+CF_ACCESS_AUD=
+# Hosted billing placeholders
+BILLING_CHECKOUT_URL=
+PAID_PLAN_PRICE_LABEL=

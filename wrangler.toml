@@ -24,3 +24,11 @@ migrations_dir = "migrations"
 # Public origin of this deployment, used for the Google OAuth redirect URI.
 # Example: https://intercal.<your-subdomain>.workers.dev
 APP_URL = "http://127.0.0.1:8787"
+# selfhost: Cloudflare Access identity. hosted: free/paid plan screens.
+DEPLOYMENT_MODE = "selfhost"
+# Placeholders. Set these to the Access application you create. Do not invent values.
+CF_ACCESS_TEAM_DOMAIN = ""
+CF_ACCESS_AUD = ""
+# Hosted billing placeholders. Leave empty until the owner configures checkout.
+BILLING_CHECKOUT_URL = ""
+PAID_PLAN_PRICE_LABEL = ""

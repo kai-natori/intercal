@@ -1,5 +1,11 @@
 import { decryptSecret, encryptSecret } from "./crypto";
-import { getConnection, requireEncryptionKey, updateConnection } from "./db";
+import {
+  getAccount,
+  requireEncryptionKey,
+  upsertAccount,
+  upsertCalendar,
+  type AccountRow,
+} from "./db";
 import type { CalendarEvent, Env } from "./env";
 import { buildIcs, parseVevents } from "./ics";
 
@@ -119,31 +125,6 @@ export async function discoverIcloud(appleId: string, password: string) {
   return { principalUrl, homeUrl };
 }
 
-export async function connectApple(env: Env, sessionId: string, appleId: string, password: string) {
-  const discovered = await discoverIcloud(appleId, password);
-  const calendars = await listAppleCalendarsAt(discovered.homeUrl, appleId, password);
-  const preferred = calendars[0];
-  const key = requireEncryptionKey(env);
-  await updateConnection(env.DB, sessionId, {
-    apple_id: appleId,
-    apple_password_enc: await encryptSecret(password, key),
-    apple_principal_url: discovered.principalUrl,
-    apple_home_url: discovered.homeUrl,
-    apple_calendar_url: preferred?.url ?? null,
-    apple_calendar_name: preferred?.name ?? null,
-  });
-  return calendars;
-}
-
-async function appleCreds(env: Env, sessionId: string) {
-  const row = await getConnection(env.DB, sessionId);
-  if (!row?.apple_id || !row.apple_password_enc || !row.apple_home_url) {
-    throw new Error("Apple Calendar is not connected");
-  }
-  const password = await decryptSecret(row.apple_password_enc, requireEncryptionKey(env));
-  return { row, appleId: row.apple_id, password, homeUrl: row.apple_home_url };
-}
-
 async function listAppleCalendarsAt(homeUrl: string, appleId: string, password: string) {
   const xml = await propfind(
     homeUrl,
@@ -173,19 +154,49 @@ async function listAppleCalendarsAt(homeUrl: string, appleId: string, password: 
   return calendars;
 }
 
-export async function listAppleCalendars(env: Env, sessionId: string) {
-  const { appleId, password, homeUrl } = await appleCreds(env, sessionId);
-  return listAppleCalendarsAt(homeUrl, appleId, password);
+export async function connectApple(env: Env, sessionId: string, appleId: string, password: string) {
+  const discovered = await discoverIcloud(appleId, password);
+  const calendars = await listAppleCalendarsAt(discovered.homeUrl, appleId, password);
+  const key = requireEncryptionKey(env);
+  const account = await upsertAccount(env.DB, sessionId, "apple", appleId, {
+    apple_password_enc: await encryptSecret(password, key),
+    apple_principal_url: discovered.principalUrl,
+    apple_home_url: discovered.homeUrl,
+  });
+  calendars.forEach(() => undefined);
+  for (const [index, calendar] of calendars.entries()) {
+    await upsertCalendar(env.DB, sessionId, account.id, calendar.url, calendar.name, index === 0);
+  }
+  return { account, calendars };
+}
+
+async function appleCreds(env: Env, account: AccountRow) {
+  if (!account.apple_password_enc || !account.apple_home_url) {
+    throw new Error("Apple Calendar is not connected");
+  }
+  const password = await decryptSecret(account.apple_password_enc, requireEncryptionKey(env));
+  return { appleId: account.label, password, homeUrl: account.apple_home_url };
+}
+
+export async function refreshAppleCalendars(env: Env, sessionId: string, accountId: string) {
+  const account = await getAccount(env.DB, sessionId, accountId);
+  if (!account || account.provider !== "apple") throw new Error("Apple account not found");
+  const { appleId, password, homeUrl } = await appleCreds(env, account);
+  const calendars = await listAppleCalendarsAt(homeUrl, appleId, password);
+  for (const calendar of calendars) {
+    await upsertCalendar(env.DB, sessionId, account.id, calendar.url, calendar.name, false);
+  }
+  return calendars;
 }
 
 export async function listAppleEvents(
   env: Env,
-  sessionId: string,
+  account: AccountRow,
   calendarUrl: string,
   timeMin: string,
   timeMax: string,
 ): Promise<CalendarEvent[]> {
-  const { appleId, password } = await appleCreds(env, sessionId);
+  const { appleId, password } = await appleCreds(env, account);
   if (!isIcloudHost(calendarUrl)) throw new Error("Apple calendar URL is not on iCloud");
   const start = timeMin.replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   const end = timeMax.replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
@@ -229,9 +240,11 @@ export async function listAppleEvents(
   return events;
 }
 
-export async function putAppleEvent(env: Env, sessionId: string, calendarUrl: string, event: CalendarEvent) {
-  const { appleId, password } = await appleCreds(env, sessionId);
-  const href = event.href ?? resolveUrl(calendarUrl.endsWith("/") ? calendarUrl : `${calendarUrl}/`, `${encodeURIComponent(event.uid)}.ics`);
+export async function putAppleEvent(env: Env, account: AccountRow, calendarUrl: string, event: CalendarEvent) {
+  const { appleId, password } = await appleCreds(env, account);
+  const href =
+    event.href ??
+    resolveUrl(calendarUrl.endsWith("/") ? calendarUrl : `${calendarUrl}/`, `${encodeURIComponent(event.uid)}.ics`);
   if (!isIcloudHost(href)) throw new Error("Apple event URL is not on iCloud");
   const headers: Record<string, string> = { "Content-Type": "text/calendar; charset=utf-8" };
   if (event.etag) headers["If-Match"] = event.etag;
@@ -246,8 +259,8 @@ export async function putAppleEvent(env: Env, sessionId: string, calendarUrl: st
   return { href, etag: response.headers.get("ETag") };
 }
 
-export async function deleteAppleEvent(env: Env, sessionId: string, href: string, etag?: string | null) {
-  const { appleId, password } = await appleCreds(env, sessionId);
+export async function deleteAppleEvent(env: Env, account: AccountRow, href: string, etag?: string | null) {
+  const { appleId, password } = await appleCreds(env, account);
   if (!isIcloudHost(href)) throw new Error("Apple event URL is not on iCloud");
   const headers: Record<string, string> = {};
   if (etag) headers["If-Match"] = etag;

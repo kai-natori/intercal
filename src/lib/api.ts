@@ -1,15 +1,30 @@
+export type AccountView = {
+  id: string;
+  provider: "google" | "apple";
+  label: string;
+  calendars: Array<{ id: string; name: string; enabled: boolean }>;
+};
+
 export type StatusResponse = {
+  deploymentMode: "hosted" | "selfhost";
   googleConfigured: boolean;
   encryptionConfigured: boolean;
   sessionConfigured: boolean;
+  accessConfigured: boolean;
+  accessEmail: string | null;
   appUrl: string;
-  missing: string[];
-  google: { connected: boolean; email: string | null; calendarId: string | null };
-  apple: { connected: boolean; appleId: string | null; calendarUrl: string | null; calendarName: string | null };
+  plan: "free" | "paid";
+  limits: { accounts: number; calendars: number };
+  billingCheckoutUrl: string;
+  paidPlanPriceLabel: string;
+  accounts: AccountView[];
   lastSyncAt: string | null;
   lastSyncStatus: string | null;
   lastSyncMessage: string | null;
+  missing: string[];
   logs: Array<{ created_at: string; level: string; message: string }>;
+  signedIn: boolean;
+  error?: string;
 };
 
 export type EventPreview = {
@@ -21,6 +36,14 @@ export type EventPreview = {
   location: string;
 };
 
+export type EventGroup = {
+  calendarId: string;
+  name: string;
+  account: string;
+  provider: "google" | "apple";
+  events: EventPreview[];
+};
+
 async function parse<T>(response: Response): Promise<T> {
   const data = (await response.json()) as T & { error?: string };
   if (!response.ok) {
@@ -30,11 +53,12 @@ async function parse<T>(response: Response): Promise<T> {
 }
 
 export async function getStatus(): Promise<StatusResponse> {
-  return parse(await fetch("/api/status", { credentials: "include" }));
+  const response = await fetch("/api/status", { credentials: "include" });
+  return (await response.json()) as StatusResponse;
 }
 
 export async function connectApple(appleId: string, password: string) {
-  return parse<{ ok: boolean; calendars: Array<{ url: string; name: string }> }>(
+  return parse<{ ok: boolean }>(
     await fetch("/api/auth/apple", {
       method: "POST",
       credentials: "include",
@@ -44,28 +68,31 @@ export async function connectApple(appleId: string, password: string) {
   );
 }
 
-export async function disconnect(provider: "google" | "apple") {
+export async function disconnectAccount(accountId: string) {
   return parse(
-    await fetch(`/api/auth/${provider}/disconnect`, {
+    await fetch(`/api/accounts/${accountId}/disconnect`, {
       method: "POST",
       credentials: "include",
     }),
   );
 }
 
-export async function getCalendars() {
-  return parse<{ google: Array<{ id: string; name: string; primary: boolean }>; apple: Array<{ url: string; name: string }> }>(
-    await fetch("/api/calendars", { credentials: "include" }),
+export async function refreshAccount(accountId: string) {
+  return parse(
+    await fetch(`/api/accounts/${accountId}/refresh`, {
+      method: "POST",
+      credentials: "include",
+    }),
   );
 }
 
-export async function saveCalendars(body: { googleCalendarId?: string; appleCalendarUrl?: string; appleCalendarName?: string }) {
+export async function setCalendarEnabled(calendarId: string, enabled: boolean) {
   return parse(
-    await fetch("/api/calendars", {
+    await fetch(`/api/calendars/${calendarId}`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify({ enabled }),
     }),
   );
 }
@@ -80,5 +107,5 @@ export async function runSync() {
 }
 
 export async function getEvents() {
-  return parse<{ google: EventPreview[]; apple: EventPreview[] }>(await fetch("/api/events", { credentials: "include" }));
+  return parse<{ calendars: EventGroup[] }>(await fetch("/api/events", { credentials: "include" }));
 }

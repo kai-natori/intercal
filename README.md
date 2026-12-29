@@ -8,16 +8,19 @@ Anyone can deploy their own copy. This repository does not include real OAuth cl
 
 - Connects Google Calendar with OAuth 2.0
 - Connects Apple Calendar over iCloud CalDAV (Apple has no public calendar OAuth for third-party web apps)
-- Lets you pick one calendar on each side
-- Syncs both ways: create, update, and delete mapped events
-- Stores Google tokens and the Apple app-specific password encrypted in D1
+- Lets one person add several Google accounts and several Apple accounts
+- Lets each account expose its calendars, and lets the user choose which calendars sync
+- Syncs both ways across every enabled calendar
+- Stores Google tokens and Apple app-specific passwords encrypted in D1
 
 ## Limits
 
 - Apple requires an [app-specific password](https://appleid.apple.com). Your normal Apple ID password will not work, and Sign in with Apple cannot grant calendar access.
 - Tokens and the app-specific password are encrypted with `TOKEN_ENCRYPTION_KEY` and stored in **your** D1 database. Protect the Worker secrets and the Cloudflare account.
 - Sync copies title, time, location, description, and a simple `RRULE` in a window of 30 days back and 180 days ahead. Attendees, reminders, attachments, and recurrence exceptions may not round-trip.
-- Each browser gets its own signed session cookie. There is no separate Intercal login.
+- A self-hosted deploy signs in with Cloudflare Access. There is no Intercal password form.
+- A hosted deploy can show Free and Paid plans. Prices and checkout URLs are owner-configured placeholders.
+- On a hosted deploy, each browser gets its own signed session cookie.
 
 ## One-command deploy
 
@@ -84,6 +87,26 @@ http://127.0.0.1:8787/api/auth/google/callback
 | `CLOUDFLARE_API_TOKEN` | Deploy from CI or a machine | Yes |
 | `CLOUDFLARE_ACCOUNT_ID` | Selects the Cloudflare account when needed | Identifier |
 | D1 `database_id` | Bound in `wrangler.toml` after `wrangler d1 create intercal` | Identifier |
+| `DEPLOYMENT_MODE` | `selfhost` or `hosted` | No |
+| `CF_ACCESS_TEAM_DOMAIN` | Access team domain, `your-team.cloudflareaccess.com` | Identifier |
+| `CF_ACCESS_AUD` | Access application audience tag | Identifier |
+| `BILLING_CHECKOUT_URL` | Hosted upgrade link | No |
+| `PAID_PLAN_PRICE_LABEL` | Hosted paid price text | No |
+
+## Cloudflare Access for a self-hosted deploy
+
+1. In Cloudflare Zero Trust, create a **Self-hosted** Access application.
+2. Set the application domain to the Worker hostname, such as `intercal.<your-subdomain>.workers.dev` or your custom domain.
+3. Add an Allow policy for the people who may open this copy.
+4. Copy the team domain and the application Audience (AUD) tag.
+5. Set `CF_ACCESS_TEAM_DOMAIN` and `CF_ACCESS_AUD` on the Worker. Do not invent these values.
+6. Leave `DEPLOYMENT_MODE=selfhost`.
+
+Access then sends `Cf-Access-Authenticated-User-Email` and `Cf-Access-Jwt-Assertion`. Intercal uses that identity. It does not ask for a separate password.
+
+## Hosted plans
+
+Set `DEPLOYMENT_MODE=hosted` to show the Free and Paid screens. Free allows 2 accounts and 4 calendars in sync. Paid allows 25 accounts and 50 calendars. Set `PAID_PLAN_PRICE_LABEL` and `BILLING_CHECKOUT_URL` when you have a real checkout. This repository does not include a price, Stripe key, or billing ID.
 
 ## Stack
 
