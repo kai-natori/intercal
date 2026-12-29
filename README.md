@@ -104,9 +104,18 @@ http://127.0.0.1:8787/api/auth/google/callback
 
 Access then sends `Cf-Access-Authenticated-User-Email` and `Cf-Access-Jwt-Assertion`. Intercal uses that identity. It does not ask for a separate password.
 
+## Deploy-time switch
+
+`DEPLOYMENT_MODE` chooses how this copy runs:
+
+- `selfhost` (default): the public `/` page is a landing page. Login continues with Cloudflare Access. Hosted plan billing is not required. Access team domain and audience stay empty until the deployer creates them.
+- `hosted`: the public `/` page is a landing page. Login opens a browser session for Free and Paid use. This mode does not require the deployer’s Cloudflare Access team.
+
+The sync dashboard lives at `/app`. Plans live at `/plans`.
+
 ## Hosted plans
 
-Set `DEPLOYMENT_MODE=hosted` to show the Free and Paid screens. Free allows 2 accounts and 4 calendars in sync. Paid allows 25 accounts and 50 calendars. Set `PAID_PLAN_PRICE_LABEL` and `BILLING_CHECKOUT_URL` when you have a real checkout. This repository does not include a price, Stripe key, or billing ID.
+Set `DEPLOYMENT_MODE=hosted` to show the Free and Paid screens. Free allows 2 accounts and 4 calendars in sync. Paid allows 25 accounts and 50 calendars. Set `PAID_PLAN_PRICE_LABEL` and `BILLING_CHECKOUT_URL` when you have a real checkout. This repository does not include a price, Stripe key, or billing ID. Hosted mode does not read Cloudflare Access headers.
 
 ## Stack
 

@@ -18,9 +18,22 @@ import {
   type EventGroup,
   type StatusResponse,
 } from "@/lib/api";
+import { Landing } from "@/Landing";
 import { CalendarDays, Link2, RefreshCw, ShieldAlert } from "lucide-react";
 
-type View = "sync" | "plans";
+type View = "landing" | "sync" | "plans";
+
+function viewFromPath(pathname: string): View {
+  if (pathname.startsWith("/app")) return "sync";
+  if (pathname.startsWith("/plans")) return "plans";
+  return "landing";
+}
+
+function pathFor(view: View): string {
+  if (view === "sync") return "/app";
+  if (view === "plans") return "/plans";
+  return "/";
+}
 
 function formatWhen(value: string, allDay: boolean) {
   if (allDay) return value.slice(0, 10);
@@ -33,7 +46,7 @@ export default function App() {
   const [status, setStatus] = useState<StatusResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [view, setView] = useState<View>("sync");
+  const [view, setView] = useState<View>(() => viewFromPath(window.location.pathname));
   const [appleId, setAppleId] = useState("");
   const [applePassword, setApplePassword] = useState("");
   const [events, setEvents] = useState<EventGroup[]>([]);
@@ -64,6 +77,18 @@ export default function App() {
   useEffect(() => {
     refresh().catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load status"));
   }, []);
+
+  useEffect(() => {
+    const onPop = () => setView(viewFromPath(window.location.pathname));
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  function go(next: View) {
+    const path = pathFor(next);
+    if (window.location.pathname !== path) window.history.pushState({}, "", path);
+    setView(next);
+  }
 
   async function onAppleConnect(event: FormEvent) {
     event.preventDefault();
@@ -97,6 +122,10 @@ export default function App() {
   const enabledCount = status?.accounts.reduce((sum, account) => sum + account.calendars.filter((calendar) => calendar.enabled).length, 0) ?? 0;
   const needsAccess = status?.deploymentMode === "selfhost" && !status.signedIn;
 
+  if (view === "landing") {
+    return <Landing status={status} onOpenApp={() => go("sync")} onOpenPlans={() => go("plans")} />;
+  }
+
   return (
     <div className="min-h-svh bg-background">
       <header className="border-b">
@@ -110,10 +139,13 @@ export default function App() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary">{status?.deploymentMode === "hosted" ? "Hosted" : "Self-host"}</Badge>
-            <Button variant={view === "sync" ? "default" : "outline"} size="sm" onClick={() => setView("sync")}>
+            <Button variant="outline" size="sm" onClick={() => go("landing")}>
+              Home
+            </Button>
+            <Button variant={view === "sync" ? "default" : "outline"} size="sm" onClick={() => go("sync")}>
               Sync
             </Button>
-            <Button variant={view === "plans" ? "default" : "outline"} size="sm" onClick={() => setView("plans")}>
+            <Button variant={view === "plans" ? "default" : "outline"} size="sm" onClick={() => go("plans")}>
               Plans
             </Button>
           </div>

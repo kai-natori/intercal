@@ -24,7 +24,7 @@ migrations_dir = "migrations"
 # Public origin of this deployment, used for the Google OAuth redirect URI.
 # Example: https://intercal.<your-subdomain>.workers.dev
 APP_URL = "http://127.0.0.1:8787"
-# selfhost: Cloudflare Access identity. hosted: free/paid plan screens.
+# Deploy-time switch. selfhost = personal Cloudflare Access. hosted = free/paid browser session, no Access team required.
 DEPLOYMENT_MODE = "selfhost"
 # Placeholders. Set these to the Access application you create. Do not invent values.
 CF_ACCESS_TEAM_DOMAIN = ""

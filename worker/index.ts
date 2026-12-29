@@ -145,7 +145,7 @@ app.get("/api/auth/google", async (c) => {
 app.get("/api/auth/google/callback", async (c) => {
   const url = new URL(c.req.url);
   const origin = (c.env.APP_URL || url.origin).replace(/\/$/, "");
-  if (url.searchParams.get("error")) return c.redirect(`${origin}/?google=denied`);
+  if (url.searchParams.get("error")) return c.redirect(`${origin}/app?google=denied`);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state") ?? "";
   const cookies = parseCookies(c.req.header("Cookie") ?? null);
@@ -153,21 +153,21 @@ app.get("/api/auth/google/callback", async (c) => {
   const sessionFromState = splitAt === -1 ? "" : decodeURIComponent(state.slice(0, splitAt));
   const stateToken = splitAt === -1 ? "" : state.slice(splitAt + 1);
   if (!code || !stateToken || cookies.intercal_oauth_state !== stateToken) {
-    return c.redirect(`${origin}/?google=invalid`);
+    return c.redirect(`${origin}/app?google=invalid`);
   }
   let sessionId = sessionFromState;
   if (!isSelfHost(c.env)) {
     sessionId = (await readSessionId(c.req.raw, c.env)) ?? sessionFromState;
   }
-  if (!sessionId) return c.redirect(`${origin}/?google=session`);
+  if (!sessionId) return c.redirect(`${origin}/app?google=session`);
   try {
     await finishGoogleOAuth(c.env, sessionId, code, redirectUri(c.env, c.req.raw));
     await addLog(c.env.DB, sessionId, "info", "Connected a Google account");
-    return c.redirect(`${origin}/?google=connected`);
+    return c.redirect(`${origin}/app?google=connected`);
   } catch (error) {
     const message = error instanceof Error ? error.message : "oauth_failed";
     await addLog(c.env.DB, sessionId, "error", message);
-    return c.redirect(`${origin}/?google=error`);
+    return c.redirect(`${origin}/app?google=error`);
   }
 });
 
