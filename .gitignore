@@ -1,10 +1,11 @@
 node_modules
 dist
-.void
 .wrangler
-.cloudflare
-.void-wrangler.jsonc
+.dev.vars
 .env
 .env.*
+!.env.example
+!.dev.vars.example
 *.tsbuildinfo
 .DS_Store
+worker-configuration.d.ts

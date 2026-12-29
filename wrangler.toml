@@ -1,0 +1,34 @@
+# Intercal — Cloudflare Worker + static assets
+# Replace placeholder IDs after you create resources. Do not commit real secrets.
+
+name = "intercal"
+main = "worker/index.ts"
+compatibility_date = "2026-12-28"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./dist/"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "intercal"
+# Placeholder. `pnpm deploy` creates the database and writes the real ID locally.
+# You can also run: wrangler d1 create intercal
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[vars]
+# Public origin of this deployment, used for the Google OAuth redirect URI.
+# Example: https://intercal.<your-subdomain>.workers.dev
+APP_URL = "http://127.0.0.1:8787"
+# Deploy-time switch. selfhost = personal Cloudflare Access. hosted = free/paid browser session, no Access team required.
+DEPLOYMENT_MODE = "selfhost"
+# Placeholders. Set these to the Access application you create. Do not invent values.
+CF_ACCESS_TEAM_DOMAIN = ""
+CF_ACCESS_AUD = ""
+# Hosted billing placeholders. Leave empty until the owner configures checkout.
+BILLING_CHECKOUT_URL = ""
+PAID_PLAN_PRICE_LABEL = ""

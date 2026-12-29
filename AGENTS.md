@@ -1,8 +1,10 @@
-<!--injected-by-void-v1.21.1-->
+# Intercal
 
-## Void
+Cloudflare Worker + Vite/React/shadcn app that syncs Google Calendar (OAuth) and Apple Calendar (iCloud CalDAV).
 
-- This project uses [Void](https://void.cloud), a full-stack Vite framework for Cloudflare Workers with file-based API routing, server-rendered pages, and typed backend services.
-- Use Void's CLI and typed APIs. Before working with Void, read the relevant Markdown docs in `node_modules/void/docs/`; start with `guide/quickstart.md` for setup and `reference/cli.md` for commands.
+- UI: `src/`
+- Worker API: `worker/`
+- D1 schema: `migrations/`
+- Deploy: `pnpm deploy` (see README)
 
-<!--/injected-by-void-->
+Do not commit real client IDs, secrets, or Cloudflare account IDs. Use `.dev.vars` locally and Wrangler secrets in production.
