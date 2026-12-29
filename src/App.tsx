@@ -19,7 +19,9 @@ import {
   type StatusResponse,
 } from "@/lib/api";
 import { Landing } from "@/Landing";
-import { CalendarDays, Link2, RefreshCw, ShieldAlert } from "lucide-react";
+import { IntercalMark } from "@/components/IntercalMark";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Link01Icon, RefreshIcon, Shield01Icon } from "@hugeicons/core-free-icons";
 
 type View = "landing" | "sync" | "plans";
 
@@ -128,15 +130,15 @@ export default function App() {
 
   return (
     <div className="min-h-svh bg-background">
-      <header className="border-b">
+      <header className="border-b border-border/80 bg-card/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <CalendarDays className="size-5" />
+          <button type="button" className="flex items-center gap-2.5 text-left" onClick={() => go("landing")}>
+            <IntercalMark className="size-9" />
             <div>
-              <p className="font-heading text-lg font-medium">Intercal</p>
+              <p className="font-heading text-lg font-semibold tracking-tight">Intercal</p>
               <p className="text-muted-foreground text-sm">Google and Apple calendars, many accounts</p>
             </div>
-          </div>
+          </button>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary">{status?.deploymentMode === "hosted" ? "Hosted" : "Self-host"}</Badge>
             <Button variant="outline" size="sm" onClick={() => go("landing")}>
@@ -155,7 +157,7 @@ export default function App() {
       <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8">
         {queryNote ? (
           <Alert>
-            <Link2 />
+            <HugeiconsIcon icon={Link01Icon} />
             <AlertTitle>Google</AlertTitle>
             <AlertDescription>{queryNote}</AlertDescription>
           </Alert>
@@ -163,7 +165,7 @@ export default function App() {
 
         {error ? (
           <Alert variant="destructive">
-            <ShieldAlert />
+            <HugeiconsIcon icon={Shield01Icon} />
             <AlertTitle>Something went wrong</AlertTitle>
             <AlertDescription>{error}</AlertDescription>
           </Alert>
@@ -171,7 +173,7 @@ export default function App() {
 
         {status && status.missing.length > 0 ? (
           <Alert>
-            <ShieldAlert />
+            <HugeiconsIcon icon={Shield01Icon} />
             <AlertTitle>This deployment still needs configuration</AlertTitle>
             <AlertDescription>
               Set {status.missing.join(", ")}. The app never ships real client IDs, Access domains, or billing keys.
@@ -309,7 +311,7 @@ export default function App() {
               <CardContent className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-3">
                   <Button onClick={onSync} disabled={busy || enabledCount < 2}>
-                    <RefreshCw className={busy ? "animate-spin" : ""} />
+                    <HugeiconsIcon icon={RefreshIcon} className={busy ? "animate-spin" : ""} />
                     Sync now
                   </Button>
                   {status?.lastSyncAt ? (
@@ -406,9 +408,12 @@ function AccountList({
 
 function AccessGate({ status }: { status: StatusResponse | null }) {
   return (
-    <Card>
+    <Card className="mx-auto max-w-xl">
       <CardHeader>
-        <CardTitle>Sign in with Cloudflare Access</CardTitle>
+        <div className="mb-2">
+          <IntercalMark className="size-10" />
+        </div>
+        <CardTitle className="text-xl">Sign in with Cloudflare Access</CardTitle>
         <CardDescription>
           This self-hosted copy does not use an Intercal password. Put the Worker behind a Cloudflare Access application.
           Access then sends the signed-in email in the Cf-Access-Authenticated-User-Email header.
@@ -433,25 +438,25 @@ function PlansPanel({ status }: { status: StatusResponse | null }) {
     <div className="grid gap-4 md:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle>Free</CardTitle>
+          <CardTitle className="text-xl">Free</CardTitle>
           <CardDescription>Hosted plan for a small set of calendars.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
-          <p>Up to 2 connected accounts.</p>
-          <p>Up to 4 calendars enabled for sync.</p>
+          <p className="font-heading text-3xl font-semibold tracking-tight">2 / 4</p>
+          <p className="text-muted-foreground">accounts / calendars</p>
           <p>Google OAuth and Apple CalDAV.</p>
           <p>Encrypted token storage in the host’s D1 database.</p>
           <Badge variant="secondary">{status?.deploymentMode === "hosted" && status.plan === "free" ? "Current plan" : "Hosted"}</Badge>
         </CardContent>
       </Card>
-      <Card>
+      <Card className="ring-primary/30">
         <CardHeader>
-          <CardTitle>Paid</CardTitle>
+          <CardTitle className="text-xl">Paid</CardTitle>
           <CardDescription>Hosted plan for more accounts and calendars.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
-          <p>Up to 25 connected accounts.</p>
-          <p>Up to 50 calendars enabled for sync.</p>
+          <p className="font-heading text-3xl font-semibold tracking-tight">25 / 50</p>
+          <p className="text-muted-foreground">accounts / calendars</p>
           <p>Same sync features as Free, with the higher limits.</p>
           <p className="font-medium">{price}</p>
           {checkout ? (
@@ -468,7 +473,7 @@ function PlansPanel({ status }: { status: StatusResponse | null }) {
       </Card>
       <Card className="md:col-span-2">
         <CardHeader>
-          <CardTitle>Self-host</CardTitle>
+          <CardTitle className="text-xl">Self-host</CardTitle>
           <CardDescription>Deploy your own Worker. Sign-in is Cloudflare Access, not a hosted plan.</CardDescription>
         </CardHeader>
         <CardContent className="text-muted-foreground space-y-2 text-sm">
