@@ -1,0 +1,14 @@
+# Copy to .dev.vars for local wrangler dev. Never commit real values.
+
+# Google Cloud OAuth 2.0 Web client
+GOOGLE_CLIENT_ID=your-google-oauth-client-id.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=your-google-oauth-client-secret
+
+# 32-byte key, hex or base64. Generate: openssl rand -hex 32
+TOKEN_ENCRYPTION_KEY=replace-with-64-hex-characters
+
+# Random string used to sign session cookies. Generate: openssl rand -hex 32
+SESSION_SECRET=replace-with-a-long-random-string
+
+# Must match the origin users open in the browser
+APP_URL=http://127.0.0.1:8787
