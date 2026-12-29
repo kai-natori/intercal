@@ -20,8 +20,11 @@ import {
 } from "@/lib/api";
 import { Landing } from "@/Landing";
 import { IntercalMark } from "@/components/IntercalMark";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link01Icon, RefreshIcon, Shield01Icon } from "@hugeicons/core-free-icons";
+import { useI18n } from "@/i18n/I18nProvider";
+import { translateError, translateSyncMessage } from "@/i18n/errors";
 
 type View = "landing" | "sync" | "plans";
 
@@ -37,14 +40,15 @@ function pathFor(view: View): string {
   return "/";
 }
 
-function formatWhen(value: string, allDay: boolean) {
+function formatWhen(value: string, allDay: boolean, locale: string) {
   if (allDay) return value.slice(0, 10);
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString();
+  return date.toLocaleString(locale);
 }
 
 export default function App() {
+  const { t, locale } = useI18n();
   const [status, setStatus] = useState<StatusResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,11 +60,11 @@ export default function App() {
   const queryNote = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     const google = params.get("google");
-    if (google === "connected") return "Google account connected.";
-    if (google === "denied") return "Google sign-in was cancelled.";
-    if (google === "error" || google === "invalid" || google === "session") return "Google sign-in did not finish. Try again.";
+    if (google === "connected") return t("googleConnected");
+    if (google === "denied") return t("googleDenied");
+    if (google === "error" || google === "invalid" || google === "session") return t("googleFailed");
     return null;
-  }, []);
+  }, [t]);
 
   async function refresh() {
     const next = await getStatus();
@@ -77,7 +81,9 @@ export default function App() {
   }
 
   useEffect(() => {
-    refresh().catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load status"));
+    refresh().catch((err: unknown) =>
+      setError(translateError(locale, err instanceof Error ? err.message : t("couldNotLoadStatus"))),
+    );
   }, []);
 
   useEffect(() => {
@@ -102,7 +108,7 @@ export default function App() {
       setApplePassword("");
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not connect Apple Calendar");
+      setError(translateError(locale, err instanceof Error ? err.message : t("couldNotConnectApple")));
     } finally {
       setBusy(false);
     }
@@ -115,7 +121,7 @@ export default function App() {
       await runSync();
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sync failed");
+      setError(translateError(locale, err instanceof Error ? err.message : t("syncFailed")));
     } finally {
       setBusy(false);
     }
@@ -130,25 +136,28 @@ export default function App() {
 
   return (
     <div className="min-h-svh bg-background">
-      <header className="border-b border-border/80 bg-card/80 backdrop-blur-md">
+      <header className="border-b border-border/80">
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <button type="button" className="flex items-center gap-2.5 text-left" onClick={() => go("landing")}>
-            <IntercalMark className="size-9" />
+            <IntercalMark className="size-8" />
             <div>
-              <p className="font-heading text-lg font-semibold tracking-tight">Intercal</p>
-              <p className="text-muted-foreground text-sm">Google and Apple calendars, many accounts</p>
+              <p className="text-base font-medium tracking-tight">Intercal</p>
+              <p className="text-sm text-muted-foreground">{t("appTagline")}</p>
             </div>
           </button>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary">{status?.deploymentMode === "hosted" ? "Hosted" : "Self-host"}</Badge>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <LanguageSwitcher />
+            <Badge variant="secondary" className="whitespace-nowrap">
+              {status?.deploymentMode === "hosted" ? t("hosted") : t("selfHost")}
+            </Badge>
             <Button variant="outline" size="sm" onClick={() => go("landing")}>
-              Home
+              {t("home")}
             </Button>
             <Button variant={view === "sync" ? "default" : "outline"} size="sm" onClick={() => go("sync")}>
-              Sync
+              {t("sync")}
             </Button>
             <Button variant={view === "plans" ? "default" : "outline"} size="sm" onClick={() => go("plans")}>
-              Plans
+              {t("plans")}
             </Button>
           </div>
         </div>
@@ -166,18 +175,16 @@ export default function App() {
         {error ? (
           <Alert variant="destructive">
             <HugeiconsIcon icon={Shield01Icon} />
-            <AlertTitle>Something went wrong</AlertTitle>
-            <AlertDescription>{error}</AlertDescription>
+            <AlertTitle>{t("somethingWrong")}</AlertTitle>
+            <AlertDescription>{translateError(locale, error)}</AlertDescription>
           </Alert>
         ) : null}
 
         {status && status.missing.length > 0 ? (
           <Alert>
             <HugeiconsIcon icon={Shield01Icon} />
-            <AlertTitle>This deployment still needs configuration</AlertTitle>
-            <AlertDescription>
-              Set {status.missing.join(", ")}. The app never ships real client IDs, Access domains, or billing keys.
-            </AlertDescription>
+            <AlertTitle>{t("needsConfig")}</AlertTitle>
+            <AlertDescription>{t("needsConfigBody", { vars: status.missing.join(", ") })}</AlertDescription>
           </Alert>
         ) : null}
 
@@ -188,62 +195,58 @@ export default function App() {
         {view === "sync" && !needsAccess ? (
           <>
             {status?.deploymentMode === "selfhost" && status.accessEmail ? (
-              <p className="text-muted-foreground text-sm">Signed in with Cloudflare Access as {status.accessEmail}.</p>
+              <p className="text-sm text-muted-foreground">{t("signedInAccess", { email: status.accessEmail })}</p>
             ) : null}
 
             <section className="grid gap-4 md:grid-cols-2">
               <Card>
                 <CardHeader>
-                  <CardTitle>Google accounts</CardTitle>
-                  <CardDescription>Add more than one Google account. Each account can expose several calendars.</CardDescription>
+                  <CardTitle>{t("googleAccounts")}</CardTitle>
+                  <CardDescription>{t("googleAccountsBody")}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-3">
                   {status?.accounts.filter((account) => account.provider === "google").length ? (
                     <AccountList
                       accounts={status.accounts.filter((account) => account.provider === "google")}
                       onChanged={refresh}
-                      onError={setError}
+                      onError={(message) => setError(translateError(locale, message))}
                     />
                   ) : (
-                    <p className="text-muted-foreground text-sm">No Google account is connected yet.</p>
+                    <p className="text-sm text-muted-foreground">{t("noGoogle")}</p>
                   )}
                   {status?.googleConfigured ? (
                     <Button asChild>
-                      <a href="/api/auth/google">Add Google account</a>
+                      <a href="/api/auth/google">{t("addGoogle")}</a>
                     </Button>
                   ) : (
-                    <Button disabled>Add Google account</Button>
+                    <Button disabled>{t("addGoogle")}</Button>
                   )}
-                  {!status?.googleConfigured ? (
-                    <p className="text-muted-foreground text-sm">Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET before Google sign-in can start.</p>
-                  ) : null}
+                  {!status?.googleConfigured ? <p className="text-sm text-muted-foreground">{t("googleSetup")}</p> : null}
                 </CardContent>
               </Card>
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Apple accounts</CardTitle>
-                  <CardDescription>
-                    Apple has no public calendar OAuth. Each iCloud account uses its own app-specific password.
-                  </CardDescription>
+                  <CardTitle>{t("appleAccounts")}</CardTitle>
+                  <CardDescription>{t("appleAccountsBody")}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
                   {status?.accounts.filter((account) => account.provider === "apple").length ? (
                     <AccountList
                       accounts={status.accounts.filter((account) => account.provider === "apple")}
                       onChanged={refresh}
-                      onError={setError}
+                      onError={(message) => setError(translateError(locale, message))}
                     />
                   ) : (
-                    <p className="text-muted-foreground text-sm">No Apple account is connected yet.</p>
+                    <p className="text-sm text-muted-foreground">{t("noApple")}</p>
                   )}
                   <form className="flex flex-col gap-3" onSubmit={onAppleConnect}>
                     <div className="grid gap-1.5">
-                      <Label htmlFor="apple-id">Apple ID email</Label>
+                      <Label htmlFor="apple-id">{t("appleId")}</Label>
                       <Input id="apple-id" type="email" value={appleId} onChange={(event) => setAppleId(event.target.value)} required />
                     </div>
                     <div className="grid gap-1.5">
-                      <Label htmlFor="apple-password">App-specific password</Label>
+                      <Label htmlFor="apple-password">{t("applePassword")}</Label>
                       <Input
                         id="apple-password"
                         type="password"
@@ -253,7 +256,7 @@ export default function App() {
                       />
                     </div>
                     <Button type="submit" disabled={busy || !status?.encryptionConfigured}>
-                      Add Apple account
+                      {t("addApple")}
                     </Button>
                   </form>
                 </CardContent>
@@ -262,10 +265,15 @@ export default function App() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Calendars in sync</CardTitle>
+                <CardTitle>{t("calendarsInSync")}</CardTitle>
                 <CardDescription>
-                  Turn on every calendar that should share events. Sync needs at least two enabled calendars.
-                  {status ? ` This ${status.deploymentMode === "hosted" ? status.plan : "self-host"} limit is ${status.limits.calendars} calendars and ${status.limits.accounts} accounts.` : ""}
+                  {status
+                    ? t("calendarsInSyncBody", {
+                        mode: status.deploymentMode === "hosted" ? status.plan : t("selfHost"),
+                        calendars: status.limits.calendars,
+                        accounts: status.limits.accounts,
+                      })
+                    : t("calendarsInSyncBody", { mode: "", calendars: "", accounts: "" })}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -276,7 +284,7 @@ export default function App() {
                         {account.label} <span className="text-muted-foreground">({account.provider})</span>
                       </p>
                       {account.calendars.length === 0 ? (
-                        <p className="text-muted-foreground text-sm">No calendars loaded for this account yet.</p>
+                        <p className="text-sm text-muted-foreground">{t("noCalendars")}</p>
                       ) : (
                         account.calendars.map((calendar) => (
                           <label key={calendar.id} className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2">
@@ -288,7 +296,7 @@ export default function App() {
                                   await setCalendarEnabled(calendar.id, checked);
                                   await refresh();
                                 } catch (err) {
-                                  setError(err instanceof Error ? err.message : "Could not update calendar");
+                                  setError(translateError(locale, err instanceof Error ? err.message : t("couldNotUpdateCalendar")));
                                 }
                               }}
                             />
@@ -298,39 +306,40 @@ export default function App() {
                     </div>
                   ))
                 ) : (
-                  <p className="text-muted-foreground text-sm">Connect an account to choose calendars.</p>
+                  <p className="text-sm text-muted-foreground">{t("connectToChoose")}</p>
                 )}
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle>Sync</CardTitle>
-                <CardDescription>Copies the newest version of each event onto every enabled calendar.</CardDescription>
+                <CardTitle>{t("syncTitle")}</CardTitle>
+                <CardDescription>{t("syncBody")}</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-3">
                   <Button onClick={onSync} disabled={busy || enabledCount < 2}>
                     <HugeiconsIcon icon={RefreshIcon} className={busy ? "animate-spin" : ""} />
-                    Sync now
+                    {t("syncNow")}
                   </Button>
                   {status?.lastSyncAt ? (
-                    <p className="text-muted-foreground text-sm">
-                      Last sync {new Date(status.lastSyncAt).toLocaleString()} — {status.lastSyncMessage}
+                    <p className="text-sm text-muted-foreground">
+                      {t("lastSync", {
+                        when: new Date(status.lastSyncAt).toLocaleString(locale),
+                        message: status.lastSyncMessage ? translateSyncMessage(locale, status.lastSyncMessage) : "",
+                      })}
                     </p>
                   ) : (
-                    <p className="text-muted-foreground text-sm">
-                      {enabledCount < 2 ? "Enable at least two calendars before syncing." : "No sync has run yet."}
-                    </p>
+                    <p className="text-sm text-muted-foreground">{enabledCount < 2 ? t("enableTwo") : t("noSyncYet")}</p>
                   )}
                 </div>
                 <Separator />
                 {events.length === 0 ? (
-                  <p className="text-muted-foreground text-sm">No events loaded.</p>
+                  <p className="text-sm text-muted-foreground">{t("noEvents")}</p>
                 ) : (
                   <div className="grid gap-4 md:grid-cols-2">
                     {events.map((group) => (
-                      <EventList key={group.calendarId} title={`${group.name} · ${group.account}`} events={group.events} />
+                      <EventList key={group.calendarId} title={`${group.name} · ${group.account}`} events={group.events} locale={locale} empty={t("noEvents")} />
                     ))}
                   </div>
                 )}
@@ -342,12 +351,13 @@ export default function App() {
             {status?.logs?.length ? (
               <Card>
                 <CardHeader>
-                  <CardTitle>Recent activity</CardTitle>
+                  <CardTitle>{t("recentActivity")}</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2 text-sm">
                   {status.logs.map((log) => (
                     <p key={`${log.created_at}-${log.message}`}>
-                      <span className="text-muted-foreground">{new Date(log.created_at).toLocaleString()}</span> — {log.message}
+                      <span className="text-muted-foreground">{new Date(log.created_at).toLocaleString(locale)}</span> —{" "}
+                      {translateSyncMessage(locale, log.message)}
                     </p>
                   ))}
                 </CardContent>
@@ -369,6 +379,7 @@ function AccountList({
   onChanged: () => Promise<void>;
   onError: (message: string) => void;
 }) {
+  const { t } = useI18n();
   return (
     <ul className="space-y-2">
       {accounts.map((account) => (
@@ -383,11 +394,11 @@ function AccountList({
                   await refreshAccount(account.id);
                   await onChanged();
                 } catch (err) {
-                  onError(err instanceof Error ? err.message : "Could not refresh calendars");
+                  onError(err instanceof Error ? err.message : t("couldNotRefresh"));
                 }
               }}
             >
-              Refresh calendars
+              {t("refreshCalendars")}
             </Button>
             <Button
               variant="outline"
@@ -397,7 +408,7 @@ function AccountList({
                 await onChanged();
               }}
             >
-              Disconnect
+              {t("disconnect")}
             </Button>
           </div>
         </li>
@@ -407,78 +418,72 @@ function AccountList({
 }
 
 function AccessGate({ status }: { status: StatusResponse | null }) {
+  const { t } = useI18n();
   return (
     <Card className="mx-auto max-w-xl">
       <CardHeader>
         <div className="mb-2">
           <IntercalMark className="size-10" />
         </div>
-        <CardTitle className="text-xl">Sign in with Cloudflare Access</CardTitle>
-        <CardDescription>
-          This self-hosted copy does not use an Intercal password. Put the Worker behind a Cloudflare Access application.
-          Access then sends the signed-in email in the Cf-Access-Authenticated-User-Email header.
-        </CardDescription>
+        <CardTitle className="text-xl">{t("accessTitle")}</CardTitle>
+        <CardDescription>{t("accessBody")}</CardDescription>
       </CardHeader>
-      <CardContent className="text-muted-foreground space-y-2 text-sm">
-        <p>No Access identity reached this Worker, so calendar data stays closed.</p>
-        <p>
-          The deployer must create the Access application and set CF_ACCESS_TEAM_DOMAIN and CF_ACCESS_AUD. Those values
-          are not included in this repository.
-        </p>
-        {status?.accessConfigured ? <p>Access audience and team domain are configured. Open the Access login page for this hostname.</p> : null}
+      <CardContent className="space-y-2 text-sm text-muted-foreground">
+        <p>{t("accessClosed")}</p>
+        <p>{t("accessSetup")}</p>
+        {status?.accessConfigured ? <p>{t("accessReady")}</p> : null}
       </CardContent>
     </Card>
   );
 }
 
 function PlansPanel({ status }: { status: StatusResponse | null }) {
-  const price = status?.paidPlanPriceLabel || "Price not configured";
+  const { t } = useI18n();
+  const price = status?.paidPlanPriceLabel || t("priceUnset");
   const checkout = status?.billingCheckoutUrl;
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">Free</CardTitle>
-          <CardDescription>Hosted plan for a small set of calendars.</CardDescription>
+          <CardTitle className="text-xl">{t("free")}</CardTitle>
+          <CardDescription>{t("freePlanBody")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
-          <p className="font-heading text-3xl font-semibold tracking-tight">2 / 4</p>
-          <p className="text-muted-foreground">accounts / calendars</p>
-          <p>Google OAuth and Apple CalDAV.</p>
-          <p>Encrypted token storage in the host’s D1 database.</p>
-          <Badge variant="secondary">{status?.deploymentMode === "hosted" && status.plan === "free" ? "Current plan" : "Hosted"}</Badge>
+          <p className="text-3xl font-medium tracking-tight">2 / 4</p>
+          <p className="text-muted-foreground">{t("accountsCalendars")}</p>
+          <p>{t("googleOauthApple")}</p>
+          <p>{t("encryptedTokens")}</p>
+          <Badge variant="secondary">{status?.deploymentMode === "hosted" && status.plan === "free" ? t("currentPlan") : t("hosted")}</Badge>
         </CardContent>
       </Card>
-      <Card className="ring-primary/30">
+      <Card>
         <CardHeader>
-          <CardTitle className="text-xl">Paid</CardTitle>
-          <CardDescription>Hosted plan for more accounts and calendars.</CardDescription>
+          <CardTitle className="text-xl">{t("paid")}</CardTitle>
+          <CardDescription>{t("paidPlanBody")}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
-          <p className="font-heading text-3xl font-semibold tracking-tight">25 / 50</p>
-          <p className="text-muted-foreground">accounts / calendars</p>
-          <p>Same sync features as Free, with the higher limits.</p>
+          <p className="text-3xl font-medium tracking-tight">25 / 50</p>
+          <p className="text-muted-foreground">{t("accountsCalendars")}</p>
+          <p>{t("paidSameFeatures")}</p>
           <p className="font-medium">{price}</p>
           {checkout ? (
             <Button asChild>
-              <a href={checkout}>Upgrade</a>
+              <a href={checkout}>{t("upgrade")}</a>
             </Button>
           ) : (
-            <Button disabled>Upgrade</Button>
+            <Button disabled>{t("upgrade")}</Button>
           )}
-          <p className="text-muted-foreground">
-            The owner must set PAID_PLAN_PRICE_LABEL and BILLING_CHECKOUT_URL. No Stripe key or billing ID is included.
-          </p>
+          <p className="text-muted-foreground">{t("billingSetup")}</p>
         </CardContent>
       </Card>
       <Card className="md:col-span-2">
         <CardHeader>
-          <CardTitle className="text-xl">Self-host</CardTitle>
-          <CardDescription>Deploy your own Worker. Sign-in is Cloudflare Access, not a hosted plan.</CardDescription>
+          <CardTitle className="text-xl">{t("selfHost")}</CardTitle>
+          <CardDescription>{t("selfHostPlanBody")}</CardDescription>
         </CardHeader>
-        <CardContent className="text-muted-foreground space-y-2 text-sm">
-          <p>Self-host is not billed by Intercal. Limits are the safety ceiling of 25 accounts and 50 calendars.</p>
-          <p>Create a Cloudflare Access self-hosted application for the Worker hostname, add an allow policy, and set CF_ACCESS_TEAM_DOMAIN and CF_ACCESS_AUD from that application.</p>
+        <CardContent className="space-y-2 text-sm text-muted-foreground">
+          <p>{t("selfHostLimits")}</p>
+          <p>{t("selfHostAccessSetup")}</p>
         </CardContent>
       </Card>
     </div>
@@ -486,35 +491,46 @@ function PlansPanel({ status }: { status: StatusResponse | null }) {
 }
 
 function LimitsCard() {
+  const { t } = useI18n();
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Limits</CardTitle>
-        <CardDescription>Please read these before you rely on Intercal for a live calendar.</CardDescription>
+        <CardTitle>{t("limits")}</CardTitle>
+        <CardDescription>{t("limitsBody")}</CardDescription>
       </CardHeader>
-      <CardContent className="text-muted-foreground space-y-2 text-sm">
-        <p>Apple does not offer calendar OAuth for third-party web apps. You must create an app-specific password at appleid.apple.com.</p>
-        <p>Apple app-specific passwords and Google refresh tokens are encrypted with TOKEN_ENCRYPTION_KEY and stored in this deployment’s D1 database.</p>
-        <p>Sync covers title, time, location, description, and simple recurrence rules in a window of 30 days back and 180 days ahead.</p>
-        <p>Each Access identity, or each browser session on a hosted deploy, has its own connected accounts.</p>
+      <CardContent className="space-y-2 text-sm text-muted-foreground">
+        <p>{t("limitApple")}</p>
+        <p>{t("limitEncrypt")}</p>
+        <p>{t("limitSync")}</p>
+        <p>{t("limitIdentity")}</p>
       </CardContent>
     </Card>
   );
 }
 
-function EventList({ title, events }: { title: string; events: EventGroup["events"] }) {
+function EventList({
+  title,
+  events,
+  locale,
+  empty,
+}: {
+  title: string;
+  events: EventGroup["events"];
+  locale: string;
+  empty: string;
+}) {
   return (
     <div>
       <h3 className="mb-2 text-sm font-medium">{title}</h3>
       {events.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No events loaded.</p>
+        <p className="text-sm text-muted-foreground">{empty}</p>
       ) : (
         <ul className="space-y-2">
           {events.map((event) => (
             <li key={event.uid} className="rounded-lg border px-3 py-2">
               <p className="text-sm font-medium">{event.title}</p>
-              <p className="text-muted-foreground text-xs">
-                {formatWhen(event.start, event.allDay)}
+              <p className="text-xs text-muted-foreground">
+                {formatWhen(event.start, event.allDay, locale)}
                 {event.location ? ` · ${event.location}` : ""}
               </p>
             </li>

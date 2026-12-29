@@ -1,8 +1,10 @@
 # Intercal
 
-Self-hosted calendar sync for **Google Calendar** and **Apple Calendar**, built to run on **Cloudflare Workers**.
+English · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
-Anyone can deploy their own copy. This repository does not include real OAuth client IDs, Cloudflare account IDs, or passwords.
+Calendar sync for **Google Calendar** and **Apple Calendar**, built to run on **Cloudflare Workers**.
+
+Anyone can deploy their own copy. This repository does not include real OAuth client IDs, Cloudflare account IDs, Access domains, or passwords.
 
 ## What it does
 
@@ -12,6 +14,8 @@ Anyone can deploy their own copy. This repository does not include real OAuth cl
 - Lets each account expose its calendars, and lets the user choose which calendars sync
 - Syncs both ways across every enabled calendar
 - Stores Google tokens and Apple app-specific passwords encrypted in D1
+- Serves a public landing page at `/`, the sync dashboard at `/app`, and plans at `/plans`
+- Offers a visible language switcher for 日本語 / English / 简体中文. The first visit follows the browser language. A manual choice is stored in the browser. User calendar data is not translated.
 
 ## Limits
 
@@ -75,7 +79,7 @@ Google OAuth locally needs this redirect URI:
 http://127.0.0.1:8787/api/auth/google/callback
 ```
 
-## Environment variables
+## Environment variables and IDs
 
 | Name | Where it is used | Secret? |
 | --- | --- | --- |
@@ -86,12 +90,15 @@ http://127.0.0.1:8787/api/auth/google/callback
 | `APP_URL` | Public origin and OAuth redirect | No |
 | `CLOUDFLARE_API_TOKEN` | Deploy from CI or a machine | Yes |
 | `CLOUDFLARE_ACCOUNT_ID` | Selects the Cloudflare account when needed | Identifier |
-| D1 `database_id` | Bound in `wrangler.toml` after `wrangler d1 create intercal` | Identifier |
+| D1 `database_id` | Bound in `wrangler.toml` after `wrangler d1 create intercal`. The committed value is the placeholder `00000000-0000-0000-0000-000000000000`. | Identifier |
+| Worker name | `intercal` in `wrangler.toml` | Name, not an account ID |
 | `DEPLOYMENT_MODE` | `selfhost` or `hosted` | No |
 | `CF_ACCESS_TEAM_DOMAIN` | Access team domain, `your-team.cloudflareaccess.com` | Identifier |
 | `CF_ACCESS_AUD` | Access application audience tag | Identifier |
 | `BILLING_CHECKOUT_URL` | Hosted upgrade link | No |
 | `PAID_PLAN_PRICE_LABEL` | Hosted paid price text | No |
+
+Do not invent Access domains, audience tags, prices, checkout URLs, or Cloudflare account IDs.
 
 ## Cloudflare Access for a self-hosted deploy
 
@@ -115,13 +122,13 @@ The sync dashboard lives at `/app`. Plans live at `/plans`.
 
 ## Hosted plans
 
-Set `DEPLOYMENT_MODE=hosted` to show the Free and Paid screens. Free allows 2 accounts and 4 calendars in sync. Paid allows 25 accounts and 50 calendars. Set `PAID_PLAN_PRICE_LABEL` and `BILLING_CHECKOUT_URL` when you have a real checkout. This repository does not include a price, Stripe key, or billing ID. Hosted mode does not read Cloudflare Access headers.
+Set `DEPLOYMENT_MODE=hosted` to show the Free and Paid screens. Free allows 2 accounts and 4 calendars in sync. Paid allows 25 accounts and 50 calendars. Self-host uses the same 25 / 50 safety ceiling. Set `PAID_PLAN_PRICE_LABEL` and `BILLING_CHECKOUT_URL` when you have a real checkout. This repository does not include a price, Stripe key, or billing ID. Hosted mode does not read Cloudflare Access headers.
 
 ## Stack
 
 - Cloudflare Workers + static assets (`wrangler.toml`)
 - D1 for sessions, encrypted credentials, and event maps
-- React, Vite, and [shadcn/ui](https://ui.shadcn.com)
+- React, Vite, and [shadcn/ui](https://ui.shadcn.com) Maia style
 - Hono on the Worker
 
 ## GitHub Actions

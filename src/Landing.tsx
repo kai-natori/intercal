@@ -1,28 +1,10 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import { ArrowRight01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { IntercalMark } from "@/components/IntercalMark";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { useI18n } from "@/i18n/I18nProvider";
 import type { StatusResponse } from "@/lib/api";
 
-const SAMPLE_DAYS = [
-  { label: "Mon", date: "12" },
-  { label: "Tue", date: "13" },
-  { label: "Wed", date: "14" },
-  { label: "Thu", date: "15" },
-  { label: "Fri", date: "16" },
-] as const;
-
-const GOOGLE_EVENTS = [
-  { day: "Mon", time: "09:30", title: "Design critique" },
-  { day: "Wed", time: "15:00", title: "Client call" },
-  { day: "Fri", time: "10:00", title: "Launch review" },
-];
-
-const APPLE_EVENTS = [
-  { day: "Tue", time: "11:00", title: "Dentist" },
-  { day: "Thu", time: "18:30", title: "Family dinner" },
-];
+const HOURS = ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"];
 
 export function Landing({
   status,
@@ -33,297 +15,214 @@ export function Landing({
   onOpenApp: () => void;
   onOpenPlans: () => void;
 }) {
+  const { t } = useI18n();
   const modeReady = status !== null;
   const hosted = status?.deploymentMode === "hosted";
-  const primaryCta = !modeReady ? "Open Intercal" : hosted ? "Start free" : "Continue with Cloudflare Access";
-  const secondaryCta = !modeReady ? "See plans" : hosted ? "See plans" : "How sign-in works";
+  const primaryCta = !modeReady ? t("openIntercal") : hosted ? t("startFree") : t("continueAccess");
+  const secondaryCta = !modeReady ? t("seePlans") : hosted ? t("seePlans") : t("howSignInWorks");
 
   return (
-    <div className="landing-wash min-h-svh text-foreground">
-      <header className="sticky top-0 z-20 border-b border-border/70 bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+    <div className="min-h-svh bg-background text-foreground">
+      <header className="border-b border-border/80">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <a href="/" className="flex items-center gap-2.5">
-            <IntercalMark className="size-9" />
-            <span className="font-heading text-lg font-semibold tracking-tight">Intercal</span>
+            <IntercalMark className="size-8" />
+            <span className="text-base font-medium tracking-tight">Intercal</span>
           </a>
-          <div className="flex items-center gap-2">
-            {modeReady ? (
-              <Badge variant="secondary" className="hidden sm:inline-flex">
-                {hosted ? "Hosted" : "Self-host"}
-              </Badge>
-            ) : null}
-            <Button variant="ghost" size="sm" onClick={onOpenPlans}>
-              Plans
-            </Button>
-            <Button size="sm" onClick={onOpenApp}>
-              {hosted ? "Start free" : "Continue"}
-            </Button>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <LanguageSwitcher />
+            <button type="button" className="text-sm text-muted-foreground hover:text-foreground" onClick={onOpenPlans}>
+              {t("plans")}
+            </button>
           </div>
         </div>
       </header>
 
       <main>
-        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14 lg:py-20">
-          <div className="max-w-xl">
-            <p className="text-primary mb-4 text-sm font-semibold tracking-[0.16em] uppercase">
-              Google Calendar · Apple Calendar
-            </p>
-            <h1 className="font-heading text-4xl leading-[0.98] font-semibold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-              One week.
-              <br />
-              Every calendar.
-            </h1>
-            <p className="text-muted-foreground mt-5 max-w-md text-base leading-relaxed sm:text-lg">
-              Connect the Google and Apple accounts you actually use, choose the calendars that matter, and keep events in
-              step both ways.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Button size="lg" className="h-11 px-5" onClick={onOpenApp}>
-                {primaryCta}
-                <HugeiconsIcon icon={ArrowRight01Icon} />
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                className="h-11 px-5"
-                onClick={() => {
-                  if (hosted || !modeReady) onOpenPlans();
-                  else document.getElementById("how-signin")?.scrollIntoView({ behavior: "smooth" });
-                }}
-              >
-                {secondaryCta}
-              </Button>
-            </div>
-            <p className="text-muted-foreground mt-4 text-sm">
-              {hosted
-                ? "Hosted Free starts with a browser session. No Access team is required."
-                : "This personal copy signs in with Cloudflare Access. There is no Intercal password."}
-            </p>
+        <section className="mx-auto max-w-3xl px-4 pt-16 pb-12 text-center sm:px-6 sm:pt-24">
+          <p className="text-sm text-muted-foreground">{t("heroKicker")}</p>
+          <h1 className="mt-4 text-4xl leading-tight font-medium tracking-tight sm:text-5xl">
+            {t("heroTitleLine1")}
+            <br />
+            {t("heroTitleLine2")}
+          </h1>
+          <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">{t("heroBody")}</p>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Button size="lg" className="h-10 rounded-lg px-5" onClick={onOpenApp}>
+              {primaryCta}
+            </Button>
+            <button
+              type="button"
+              className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              onClick={() => {
+                if (hosted || !modeReady) onOpenPlans();
+                else document.getElementById("how-signin")?.scrollIntoView({ behavior: "smooth" });
+              }}
+            >
+              {secondaryCta}
+            </button>
           </div>
-
-          <CalendarPreview />
+          <p className="mt-4 text-sm text-muted-foreground">
+            {hosted ? t("hostedHeroNote") : t("selfHostHeroNote")}
+          </p>
         </section>
 
-        <section className="border-y border-border/70 bg-card/70">
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:px-6 md:grid-cols-3 md:gap-10">
-            <FlowStep
-              n="01"
-              title="Connect accounts"
-              body="Add more than one Google account and more than one Apple account. Each one can bring several calendars."
-            />
-            <FlowStep
-              n="02"
-              title="Choose calendars"
-              body="Turn on only the calendars that should share events. Work, personal, and a partner’s calendar can sit in one set."
-            />
-            <FlowStep
-              n="03"
-              title="Sync both ways"
-              body="The newest version of each event is copied onto every enabled calendar, so the week stays the same everywhere."
-            />
+        <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+          <WeekPreview />
+        </section>
+
+        <section className="border-y border-border/80">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 md:grid-cols-3">
+            <FlowStep n="01" title={t("flowConnectTitle")} body={t("flowConnectBody")} />
+            <FlowStep n="02" title={t("flowChooseTitle")} body={t("flowChooseBody")} />
+            <FlowStep n="03" title={t("flowSyncTitle")} body={t("flowSyncBody")} />
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <div className="max-w-2xl">
-            <p className="text-primary text-sm font-semibold tracking-[0.16em] uppercase">A sample week</p>
-            <h2 className="font-heading mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-              Google on one side. Apple on the other. One shared day.
-            </h2>
-            <p className="text-muted-foreground mt-4 text-base leading-relaxed">
-              The preview uses fictional events only. After a sync, Design critique, Dentist, and Family dinner appear on
-              every calendar you enabled.
-            </p>
-          </div>
-          <div className="mt-10 grid gap-4 lg:grid-cols-2">
-            <SourceCard
-              source="Google"
-              account="Studio"
-              tone="google"
-              events={[
-                { time: "Mon 09:30", title: "Design critique" },
-                { time: "Wed 15:00", title: "Client call" },
-                { time: "Fri 10:00", title: "Launch review" },
-              ]}
-            />
-            <SourceCard
-              source="Apple"
-              account="Personal"
-              tone="apple"
-              events={[
-                { time: "Tue 11:00", title: "Dentist" },
-                { time: "Thu 18:30", title: "Family dinner" },
-              ]}
-            />
-          </div>
-          <div className="mt-4 rounded-3xl bg-primary px-5 py-5 text-primary-foreground sm:px-7">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-medium text-primary-foreground/80">After sync</p>
-                <p className="font-heading text-xl font-semibold">Both calendars show the same five events.</p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {["Design critique", "Dentist", "Client call", "Family dinner", "Launch review"].map((title) => (
-                  <span
-                    key={title}
-                    className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1 text-sm"
-                  >
-                    <HugeiconsIcon icon={Tick02Icon} className="size-3.5" />
-                    {title}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="how-signin" className="border-t border-border/70 bg-card/60">
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-            <div>
-              <p className="text-primary text-sm font-semibold tracking-[0.16em] uppercase">
-                {hosted ? "Hosted plans" : "Personal self-host"}
-              </p>
-              <h2 className="font-heading mt-3 text-3xl font-semibold tracking-tight">
-                {hosted ? "Start free. Grow when the week gets crowded." : "Your Worker. Your Access login."}
-              </h2>
-              <p className="text-muted-foreground mt-4 max-w-xl text-base leading-relaxed">
-                {hosted
-                  ? "Free covers a small set of accounts and calendars. Paid raises those limits. The price stays unset until the owner configures checkout."
-                  : "You deploy this copy on your Cloudflare account. Sign-in is Cloudflare Access, not a hosted plan and not an Intercal password."}
-              </p>
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-                <Button size="lg" className="h-11 px-5" onClick={onOpenApp}>
-                  {primaryCta}
-                </Button>
-                <Button size="lg" variant="outline" className="h-11 px-5" onClick={onOpenPlans}>
-                  {hosted ? "Compare plans" : "See limits"}
-                </Button>
-              </div>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-              {hosted ? (
-                <>
-                  <LimitTile label="Free" value="2 accounts · 4 calendars" />
-                  <LimitTile label="Paid" value="25 accounts · 50 calendars" />
-                </>
-              ) : (
-                <>
-                  <LimitTile label="Sign-in" value="Cloudflare Access" />
-                  <LimitTile label="Safety ceiling" value="25 accounts · 50 calendars" />
-                </>
-              )}
-            </div>
+        <section id="how-signin" className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6">
+          <p className="text-sm text-muted-foreground">{hosted ? t("hostedCloseKicker") : t("selfHostCloseKicker")}</p>
+          <h2 className="mt-3 text-3xl font-medium tracking-tight">{hosted ? t("hostedCloseTitle") : t("selfHostCloseTitle")}</h2>
+          <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
+            {hosted ? t("hostedCloseBody") : t("selfHostCloseBody")}
+          </p>
+          <p className="mt-6 text-sm text-muted-foreground">
+            {hosted ? `${t("free")}: ${t("freeLimits")} · ${t("paid")}: ${t("paidLimits")}` : `${t("signIn")}: Cloudflare Access · ${t("safetyCeiling")}: ${t("paidLimits")}`}
+          </p>
+          <div className="mt-8">
+            <button
+              type="button"
+              className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              onClick={hosted ? onOpenPlans : onOpenApp}
+            >
+              {hosted ? t("comparePlans") : primaryCta}
+            </button>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-border/70">
-        <div className="text-muted-foreground mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <footer className="border-t border-border/80">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center gap-2 text-foreground">
             <IntercalMark className="size-6" />
-            <span className="font-medium">Intercal</span>
+            <span>Intercal</span>
           </div>
-          <p>Google Calendar and Apple Calendar, kept in step.</p>
+          <p>{t("footer")}</p>
         </div>
       </footer>
     </div>
   );
 }
 
-function CalendarPreview() {
+function WeekPreview() {
+  const { t } = useI18n();
+  const days = [
+    { key: "mon", label: t("dayMon"), date: "12" },
+    { key: "tue", label: t("dayTue"), date: "13" },
+    { key: "wed", label: t("dayWed"), date: "14" },
+    { key: "thu", label: t("dayThu"), date: "15" },
+    { key: "fri", label: t("dayFri"), date: "16" },
+  ];
+  const events = [
+    { day: "mon", start: 0.5, span: 1.5, title: t("eventCritique"), source: "google" as const },
+    { day: "tue", start: 2, span: 1, title: t("eventDentist"), source: "apple" as const },
+    { day: "wed", start: 6, span: 1.5, title: t("eventClient"), source: "google" as const },
+    { day: "thu", start: 9.5, span: 1.5, title: t("eventDinner"), source: "apple" as const },
+    { day: "fri", start: 1, span: 1.5, title: t("eventLaunch"), source: "google" as const },
+    { day: "mon", start: 2, span: 1, title: t("eventDentist"), source: "apple" as const, copied: true },
+    { day: "wed", start: 0.5, span: 1.5, title: t("eventCritique"), source: "google" as const, copied: true },
+  ];
+
   return (
-    <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
-      <div className="overflow-hidden rounded-[1.75rem] bg-card shadow-[0_24px_80px_-32px_oklch(0.4_0.12_263_/_0.45)] ring-1 ring-foreground/10">
-        <div className="flex items-center justify-between gap-3 border-b border-border/80 px-4 py-3 sm:px-5">
-          <div className="flex items-center gap-2">
-            <IntercalMark className="size-7" />
-            <div>
-              <p className="text-sm font-semibold">Sample week</p>
-              <p className="text-muted-foreground text-xs">Fictional events</p>
-            </div>
-          </div>
-          <Badge>Synced just now</Badge>
-        </div>
-
-        <div className="grid grid-cols-5 gap-px bg-border/70">
-          {SAMPLE_DAYS.map((day) => (
-            <div key={day.label} className="bg-muted/60 px-1 py-2 text-center sm:px-2">
-              <p className="text-muted-foreground text-[10px] font-medium tracking-wide uppercase sm:text-[11px]">{day.label}</p>
-              <p className="text-sm font-semibold">{day.date}</p>
-              <span
-                className={`mx-auto mt-1 block size-1.5 rounded-full ${
-                  day.label === "Tue" || day.label === "Thu" ? "bg-slate-800" : "bg-primary"
-                }`}
-              />
-            </div>
-          ))}
-        </div>
-
-        <div className="grid items-stretch gap-3 p-3 sm:grid-cols-2 sm:p-4">
-          <PreviewCalendar
-            source="Google"
-            account="Studio"
-            tone="google"
-            events={GOOGLE_EVENTS}
-          />
-          <PreviewCalendar
-            source="Apple"
-            account="Personal"
-            tone="apple"
-            events={APPLE_EVENTS}
-          />
-        </div>
-
-        <div className="border-t border-border/80 bg-primary/6 px-4 py-3 sm:px-5">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm font-medium">Both calendars now share the same five events.</p>
-            <p className="text-muted-foreground text-xs">Google ↔ Apple · both ways</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function PreviewCalendar({
-  source,
-  account,
-  tone,
-  events,
-}: {
-  source: string;
-  account: string;
-  tone: "google" | "apple";
-  events: { day: string; time: string; title: string }[];
-}) {
-  return (
-    <div className="flex h-full flex-col rounded-2xl bg-muted/50 p-3 ring-1 ring-foreground/5">
-      <div className="mb-3 flex items-center justify-between gap-2">
+    <div className="overflow-hidden rounded-xl border border-border bg-card">
+      <div className="flex flex-col gap-2 border-b border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-sm font-semibold">{source}</p>
-          <p className="text-muted-foreground text-xs">{account}</p>
+          <p className="text-sm font-medium">{t("sampleWeek")}</p>
+          <p className="text-xs text-muted-foreground">{t("fictionalEvents")}</p>
         </div>
-        <span className={`size-2.5 rounded-full ${tone === "google" ? "bg-primary" : "bg-slate-800"}`} />
+        <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2 rounded-sm bg-sky-200" />
+            {t("google")} · {t("studio")}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2 rounded-sm bg-stone-300" />
+            {t("apple")} · {t("personal")}
+          </span>
+          <span>{t("syncedJustNow")}</span>
+        </div>
       </div>
-      <ul className="flex flex-1 flex-col gap-2">
-        {events.map((event) => (
-          <li
-            key={event.title}
-            className={`rounded-xl px-3 py-2 text-white ${tone === "google" ? "bg-primary" : "bg-slate-800"}`}
-          >
-            <p className="text-[11px] text-white/75">
-              {event.day} · {event.time}
-            </p>
-            <p className="text-sm leading-snug font-medium">{event.title}</p>
-          </li>
-        ))}
-        <li className="mt-auto rounded-xl border border-dashed border-border bg-card/80 px-3 py-2">
-          <p className="text-muted-foreground text-[11px]">Copied from {tone === "google" ? "Apple" : "Google"}</p>
-          <p className="text-sm font-medium">
-            {tone === "google" ? "Dentist · Family dinner" : "Design critique · Client call · Launch review"}
-          </p>
-        </li>
-      </ul>
+
+      <div className="hidden overflow-x-auto md:block">
+        <div className="min-w-[720px]">
+          <div className="grid grid-cols-[56px_repeat(5,minmax(0,1fr))] border-b border-border">
+            <div />
+            {days.map((day) => (
+              <div key={day.key} className="border-l border-border px-2 py-2 text-center">
+                <p className="text-xs text-muted-foreground">{day.label}</p>
+                <p className="text-sm font-medium">{day.date}</p>
+              </div>
+            ))}
+          </div>
+          <div className="relative grid grid-cols-[56px_repeat(5,minmax(0,1fr))]">
+            <div>
+              {HOURS.map((hour) => (
+                <div key={hour} className="h-12 border-b border-border/70 px-2 pt-1 text-[11px] text-muted-foreground">
+                  {hour}
+                </div>
+              ))}
+            </div>
+            {days.map((day) => (
+              <div key={day.key} className="relative border-l border-border">
+                {HOURS.map((hour) => (
+                  <div key={hour} className="h-12 border-b border-border/70" />
+                ))}
+                {events
+                  .filter((event) => event.day === day.key)
+                  .map((event) => (
+                    <div
+                      key={`${event.day}-${event.title}-${event.start}`}
+                      className={`absolute right-1 left-1 overflow-hidden rounded-md px-1.5 py-1 text-[11px] leading-tight ${
+                        event.source === "google" ? "bg-sky-100 text-sky-950" : "bg-stone-200 text-stone-800"
+                      }`}
+                      style={{ top: `${event.start * 48 + 2}px`, height: `${event.span * 48 - 4}px` }}
+                    >
+                      <p className="truncate font-medium">{event.title}</p>
+                    </div>
+                  ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="divide-y divide-border md:hidden">
+        {days.map((day) => {
+          const dayEvents = events.filter((event) => event.day === day.key && !event.copied);
+          return (
+            <div key={day.key} className="px-4 py-3">
+              <p className="text-xs text-muted-foreground">
+                {day.label} {day.date}
+              </p>
+              {dayEvents.length === 0 ? (
+                <p className="mt-1 text-sm text-muted-foreground">—</p>
+              ) : (
+                <ul className="mt-2 space-y-1.5">
+                  {dayEvents.map((event) => (
+                    <li
+                      key={`${event.day}-${event.title}-${event.start}`}
+                      className={`rounded-md px-2 py-1.5 text-sm ${
+                        event.source === "google" ? "bg-sky-100 text-sky-950" : "bg-stone-200 text-stone-800"
+                      }`}
+                    >
+                      {event.title}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">{t("bothWays")}</p>
     </div>
   );
 }
@@ -331,50 +230,9 @@ function PreviewCalendar({
 function FlowStep({ n, title, body }: { n: string; title: string; body: string }) {
   return (
     <div>
-      <p className="text-primary font-heading text-sm font-semibold tracking-[0.18em]">{n}</p>
-      <h2 className="font-heading mt-3 text-xl font-semibold tracking-tight">{title}</h2>
-      <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{body}</p>
-    </div>
-  );
-}
-
-function SourceCard({
-  source,
-  account,
-  tone,
-  events,
-}: {
-  source: string;
-  account: string;
-  tone: "google" | "apple";
-  events: { time: string; title: string }[];
-}) {
-  return (
-    <div className="rounded-3xl bg-card p-5 ring-1 ring-foreground/10">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-semibold">{source}</p>
-          <p className="text-muted-foreground text-xs">{account}</p>
-        </div>
-        <span className={`size-2.5 rounded-full ${tone === "google" ? "bg-primary" : "bg-slate-800"}`} />
-      </div>
-      <ul className="space-y-2">
-        {events.map((event) => (
-          <li key={event.title} className="flex items-center justify-between gap-3 rounded-2xl bg-muted/70 px-3 py-2">
-            <span className="text-sm font-medium">{event.title}</span>
-            <span className="text-muted-foreground text-xs">{event.time}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function LimitTile({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-3xl bg-background px-5 py-4 ring-1 ring-foreground/10">
-      <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{label}</p>
-      <p className="font-heading mt-1 text-lg font-semibold">{value}</p>
+      <p className="text-xs tracking-[0.16em] text-muted-foreground">{n}</p>
+      <h2 className="mt-3 text-lg font-medium tracking-tight">{title}</h2>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
     </div>
   );
 }
